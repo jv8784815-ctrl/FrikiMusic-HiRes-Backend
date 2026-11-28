@@ -95,8 +95,6 @@ export default async function handler(req, res) {
     try {
       const stream = await resolveStream(id, url.searchParams.get('quality'));
       if (!stream) return json(res, 404, { error: 'not available in this service' });
-      // Entregar la URL original del proveedor: FrikiMusic Android reproduce directamente
-      // y este backend nunca retransmite ni almacena el cuerpo del audio.
       return json(res, 200, { ...stream, delivery: 'direct' });
     } catch (err) {
       return json(res, 502, { error: String(err?.message || err) });
