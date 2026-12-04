@@ -3,7 +3,7 @@ import { searchAll, resolveStream, health } from '../lib/router.js';
 const MANIFEST = {
   id: 'dev.frikimusic.hires',
   name: 'FrikiMusic Hi-Res',
-  version: '1.1.0',
+  version: '1.2.0',
   description: 'Motor de búsqueda y resolución de audio FLAC multi-fuente para FrikiMusic.',
   resources: ['search', 'stream'],
   bitchordAuth: false,

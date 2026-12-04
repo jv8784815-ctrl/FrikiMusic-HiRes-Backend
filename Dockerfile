@@ -1,13 +1,9 @@
-FROM node:20-alpine
-
-WORKDIR /app
-
-COPY package.json ./
-RUN npm install --omit=dev --ignore-scripts
-
-COPY . .
-
-EXPOSE 8787
-
-ENV PORT=8787
-CMD ["node", "server.js"]
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/api/index.js?path=$1" }
+  ],
+  "functions": {
+    "api/index.js": { "memory": 1024, "maxDuration": 30 }
+  }
+}
