@@ -5,13 +5,9 @@ const MANIFEST = {
   name: 'FrikiMusic Hi-Res',
   version: '1.1.0',
   description: 'Motor de búsqueda y resolución de audio FLAC multi-fuente para FrikiMusic.',
-  apiVersion: 1,
-  category: 'music-source',
   resources: ['search', 'stream'],
-  frikimusicAuth: false,
-  allowDownloads: true,
-  delivery: 'direct',
-  publisher: 'FrikiMusic',
+  bitchordAuth: false,
+  allowDownloads: 1,
   settings: [
     {
       key: 'quality',
@@ -61,15 +57,11 @@ export default async function handler(req, res) {
     return json(res, 405, { error: 'method not allowed' }, { Allow: 'GET, OPTIONS' });
   }
 
-  if (path === '/healthz') {
-    return json(res, 200, { ok: true, service: 'frikimusic-hires', apiVersion: 1, delivery: 'direct' }, { 'Cache-Control': 'no-store' });
-  }
-
-  if (path === '/' || path === '/manifest.json' || path === '/api/v1/addon/manifest') {
+  if (path === '/' || path === '/manifest.json') {
     return json(res, 200, MANIFEST);
   }
 
-  if (path === '/health' || path === '/api/v1/health') {
+  if (path === '/health') {
     try {
       return json(res, 200, await health());
     } catch (err) {
@@ -77,7 +69,7 @@ export default async function handler(req, res) {
     }
   }
 
-  if (path === '/search' || path === '/api/v1/search') {
+  if (path === '/search') {
     const query = url.searchParams.get('q') || '';
     if (!query.trim()) return json(res, 200, { tracks: [] });
     try {
@@ -88,16 +80,13 @@ export default async function handler(req, res) {
     }
   }
 
-  if (path.startsWith('/stream/') || path.startsWith('/api/v1/stream/')) {
-    const prefix = path.startsWith('/api/v1/stream/') ? '/api/v1/stream/' : '/stream/';
-    const id = decodeURIComponent(path.slice(prefix.length));
+  if (path.startsWith('/stream/')) {
+    const id = decodeURIComponent(path.slice('/stream/'.length));
     if (!id) return json(res, 404, { error: 'missing id' });
     try {
       const stream = await resolveStream(id, url.searchParams.get('quality'));
       if (!stream) return json(res, 404, { error: 'not available in this service' });
-      // Entregar la URL original del proveedor: FrikiMusic Android reproduce directamente
-      // y este backend nunca retransmite ni almacena el cuerpo del audio.
-      return json(res, 200, { ...stream, delivery: 'direct' });
+      return json(res, 200, stream);
     } catch (err) {
       return json(res, 502, { error: String(err?.message || err) });
     }

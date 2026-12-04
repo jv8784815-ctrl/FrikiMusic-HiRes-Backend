@@ -1,31 +1,25 @@
 # FrikiMusic Hi-Res Backend
 
-Backend multi-fuente FLAC para FrikiMusic. Está adaptado como addon independiente y usa entrega **directa**: el backend resuelve el stream y devuelve la URL HTTPS del proveedor; FrikiMusic Media3 reproduce esa URL sin retransmitir el audio a través de este servicio.
+Backend HTTP adaptado del addon BitChord Hi-Res para conectarse con el gestor de addons que **ya existe dentro de FrikiMusic**.
 
-## Funciones
+## Qué hace
 
-- Manifest compatible con el gestor de addons Android existente.
-- Búsqueda multi-fuente por título/artista.
-- Resolución y failover entre proveedores de audio.
-- Metadatos del formato disponible (codec, sample rate, bit depth cuando el upstream los ofrece).
-- Endpoints versionados `/api/v1/...` y rutas antiguas conservadas por compatibilidad.
-- `/healthz` ligero para Render; `/health` realiza comprobaciones de proveedores externos.
+- Expone un manifest compatible con el sistema de addons de FrikiMusic.
+- Busca coincidencias por título/artista en varias fuentes.
+- Resuelve la URL del stream y devuelve el formato y los metadatos de audio disponibles.
+- Mantiene el failover entre fuentes cuando una no puede resolver una pista.
+- El reproductor de FrikiMusic conserva YouTube como respaldo si no encuentra una coincidencia válida.
 
-La disponibilidad y la calidad dependen de cada upstream. No todas las pistas son Hi-Res; nunca se debe mostrar una calidad superior a la que realmente entrega el proveedor.
+Fuentes incluidas por el proyecto original: Monochrome, Qobuz, Arcod, Netease y catálogo Deezer. La disponibilidad depende de cada upstream y puede cambiar. No todas las pistas son Hi-Res: la calidad real depende del stream entregado y de lo que informe la fuente.
 
-## API
+## Endpoints
 
-| Método | Ruta | Uso |
-|---|---|---|
-| GET | `/manifest.json` | Manifest del addon (también `/api/v1/addon/manifest`) |
-| GET | `/healthz` | Health check local y rápido para Render |
-| GET | `/health` | Diagnóstico de proveedores externos (puede tardar) |
-| GET | `/search?q=ARTISTA%20TEMA&quality=lossless` | Buscar pistas (también `/api/v1/search`) |
-| GET | `/stream/{id}?quality=lossless` | Resolver URL directa (también `/api/v1/stream/{id}`) |
+- `GET /` o `GET /manifest.json`: manifest del addon.
+- `GET /health`: estado de las fuentes.
+- `GET /search?q=ARTISTA%20TEMA&quality=lossless`: búsqueda.
+- `GET /stream/{id}?quality=lossless`: resolución del stream.
 
-`/stream/{id}` devuelve metadatos y `url` HTTPS del proveedor, además de `delivery: "direct"`. No descarga ni transmite el cuerpo del audio.
-
-## Ejecutar localmente
+## Ejecutar en local
 
 Requiere Node.js 20 o superior.
 
@@ -34,52 +28,74 @@ npm install
 npm start
 ```
 
-Prueba:
+Abre `http://localhost:8787/manifest.json`. Para probar búsqueda:
 
 ```text
-http://localhost:8787/healthz
-http://localhost:8787/manifest.json
 http://localhost:8787/search?q=Daft%20Punk%20Get%20Lucky&quality=lossless
 ```
 
-## Pruebas
+## Publicarlo en GitHub y Render
 
-```bash
-npm test
-npm run test:contract
+1. Descomprime este proyecto.
+2. Crea un repositorio nuevo en GitHub, por ejemplo `FrikiMusic-HiRes-Backend`.
+3. Copia el contenido de esta carpeta a la raíz del repositorio (no subas una carpeta contenedora adicional).
+4. Desde PowerShell, dentro de esa carpeta:
+
+```powershell
+git init
+git add .
+git commit -m "Initial FrikiMusic Hi-Res backend"
+git branch -M main
+git remote add origin https://github.com/TU-USUARIO/FrikiMusic-HiRes-Backend.git
+git push -u origin main
 ```
 
-`npm test` verifica las rutas y el manifest sin depender de proveedores externos. `test:contract` consulta upstreams reales y puede fallar si una fuente externa está caída, cambió su API o limita las solicitudes; ese fallo no demuestra por sí solo un error del servidor.
+5. En Render, crea **New → Web Service**, conecta ese repositorio y configura:
+   - Runtime: `Node`
+   - Build Command: `npm install`
+   - Start Command: `npm start`
+   - Node: 20 o superior
+6. Espera a que termine el deploy. Render te asignará una URL parecida a `https://frikimusic-hires-backend.onrender.com`.
+7. Comprueba que `https://TU-SERVICIO.onrender.com/manifest.json` devuelve un JSON con `"id": "dev.frikimusic.hires"` y `"bitchordAuth": false`.
 
-## Despliegue en Render Free
+Render documenta este flujo en [Deploy a Node.js app](https://render.com/docs/deploy-node-express-app). En el plan gratuito los servicios web pueden apagarse tras 15 minutos sin tráfico y tardan un poco en despertar.
 
-El repositorio incluye `render.yaml` como Blueprint:
+## Conectarlo en FrikiMusic
 
-- Runtime: Node 20
-- Plan: Free
-- Región: Oregon
-- Build: `npm install --omit=dev`
-- Start: `npm start`
-- Health check: `/healthz`
+En la app:
 
-Pasos:
+1. Abre **Ajustes → Addons de audio**.
+2. En URL del addon pega solo la raíz del servicio, por ejemplo:
 
-1. Sube el contenido de esta carpeta a un repositorio GitHub propio, por ejemplo `FrikiMusic-HiRes-Backend`.
-2. En Render selecciona **New → Blueprint** y conecta el repositorio; Render leerá `render.yaml`. También puedes crear un Web Service con los comandos anteriores.
-3. Despliega y abre `https://TU-SERVICIO.onrender.com/healthz`.
-4. Comprueba `https://TU-SERVICIO.onrender.com/manifest.json`.
-5. Agrega la raíz del servicio en Ajustes → Addons de FrikiMusic, o publica esa URL en `FrikiMusic-Addons/registry/index.json` cuando esté disponible públicamente.
+```text
+https://TU-SERVICIO.onrender.com
+```
 
-El slug `frikimusic-hires.onrender.com` del registro comunitario es el nombre objetivo sugerido, no una URL ya desplegada. Si Render asigna otro subdominio, actualiza `baseUrl` en el registro antes de publicar.
+También acepta la URL terminada en `/manifest.json`.
+3. Pulsa **Agregar addon**.
+4. Actívalo y elige la calidad deseada.
 
-## Limitaciones de Render Free
+La integración Android ya estaba presente en el código fuente que compartiste: `BitChordAddonRepository` lee el manifest, busca por título/artista/duración y resuelve `/stream/{id}`; `MusicRepository` intenta el addon antes de recurrir al stream habitual. Por eso no hace falta reescribir el reproductor para conectar este backend.
 
-Render indica que los Web Services gratuitos se suspenden tras 15 minutos sin tráfico, tardan alrededor de un minuto en despertar, pueden reiniciarse y usan filesystem efímero. El límite de horas gratuitas es por workspace. Por eso este backend no guarda estado persistente localmente y el health check no debe hacer llamadas a todos los proveedores. El primer request después de dormir puede tardar y Android debe tolerar timeout/reintentos y conservar el fallback del reproductor.
+## Importante
 
-## Seguridad y cumplimiento
+- Esta adaptación crea un backend independiente para FrikiMusic; no reutiliza ni falsifica las credenciales criptográficas de BitChord.
+- El backend queda accesible públicamente en internet. No coloques claves privadas ni contraseñas aquí.
+- Usa únicamente contenido al que tengas derecho de acceso y respeta las condiciones de cada proveedor y servicio upstream.
+- Las URLs de audio pueden expirar o dejar de funcionar; el backend las resuelve de nuevo y la app mantiene su fallback.
+- Un servicio gratuito puede dormir por inactividad; para uso continuo considera un plan siempre activo.
 
-- No coloques claves privadas ni credenciales de proveedores en el repositorio.
-- Usa únicamente contenido y APIs cuyo acceso esté permitido y respeta los términos de cada upstream.
-- Las URLs de audio pueden expirar; vuelve a resolverlas cuando fallen.
-- El servicio es público. No debe aceptar uploads ni guardar datos de usuarios.
-- No se debe usar el backend para eludir DRM, controles de acceso o restricciones de proveedores.
+
+## Optimización de reproducción (v1.1.0)
+
+- Las solicitudes simultáneas de búsqueda, resolución y análisis de audio ahora comparten
+  una sola operación en curso por clave (evita llamadas duplicadas).
+- La resolución cruzada consulta las fuentes candidatas en paralelo, en vez de esperar
+  una por una; una fuente lenta ya no bloquea las demás.
+- Se amplió el límite de caché y se mantiene la expiración para no reutilizar enlaces
+  temporales indefinidamente.
+
+La velocidad final también depende del proveedor de audio, la conexión del dispositivo
+y el alojamiento del backend. Si Render está en modo gratuito y se duerme por inactividad,
+el primer arranque seguirá teniendo demora; para eliminar ese tiempo de despertar hace
+falta un servicio siempre activo.
