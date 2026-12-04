@@ -86,16 +86,9 @@ La integración Android ya estaba presente en el código fuente que compartiste:
 - Un servicio gratuito puede dormir por inactividad; para uso continuo considera un plan siempre activo.
 
 
-## Optimización de reproducción (v1.1.0)
+## v1.2.0 — calidad real
 
-- Las solicitudes simultáneas de búsqueda, resolución y análisis de audio ahora comparten
-  una sola operación en curso por clave (evita llamadas duplicadas).
-- La resolución cruzada consulta las fuentes candidatas en paralelo, en vez de esperar
-  una por una; una fuente lenta ya no bloquea las demás.
-- Se amplió el límite de caché y se mantiene la expiración para no reutilizar enlaces
-  temporales indefinidamente.
-
-La velocidad final también depende del proveedor de audio, la conexión del dispositivo
-y el alojamiento del backend. Si Render está en modo gratuito y se duerme por inactividad,
-el primer arranque seguirá teniendo demora; para eliminar ese tiempo de despertar hace
-falta un servicio siempre activo.
+- Se excluyen resultados de Deezer del catálogo visible: su API de búsqueda entrega metadatos, no una URL FLAC, y no debe anunciarse como Lossless.
+- Los resultados Hi-Res verificados se priorizan en la búsqueda.
+- Qobuz ahora inspecciona el encabezado real del audio antes de declarar FLAC y, en modo Lossless, intenta Hi-Res y luego FLAC CD; nunca etiqueta MP3 como FLAC.
+- Los streams no verificables se descartan en lugar de mostrar una calidad inventada.
